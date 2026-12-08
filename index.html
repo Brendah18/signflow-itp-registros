@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-[#EFF6FF]">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SignFlow Pro • ITP • Control de Asistencias y Firmas Digitales</title>
+  <link rel="icon" type="image/png" href="./logo_itp.png">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- jsPDF & autoTable for PDF Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <!-- SheetJS for Excel (.xlsx) Export / Import -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <!-- QRCode Generator Local -->
+  <script src="./qrcode.min.js"></script>
+
+  <!-- Supabase Cloud Client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <script>
+    if (typeof window.tailwind !== 'undefined') {
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'system-ui', 'sans-serif'],
+              display: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif']
+            },
+            colors: {
+              navy: {
+                950: '#071426',
+                900: '#0B1F3A',
+                800: '#122E54',
+                700: '#1A3E6E',
+                600: '#23508A'
+              },
+              royal: {
+                50: '#EFF6FF',
+                100: '#DBEAFE',
+                200: '#BFDBFE',
+                500: '#2563EB',
+                600: '#1D4ED8',
+                700: '#1E40AF',
+                800: '#1E3A8A'
+              },
+              ice: {
+                50: '#F4F9FF',
+                100: '#E8F3FF',
+                200: '#D2E8FF',
+                300: '#A9D4FF'
+              }
+            }
+          }
+        }
+      };
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #EFF6FF;
+      background-image:
+        radial-gradient(at 10% 0%, rgba(186, 230, 253, 0.55) 0px, transparent 48%),
+        radial-gradient(at 90% 6%, rgba(191, 219, 254, 0.5) 0px, transparent 45%);
+      background-attachment: fixed;
+    }
+    .signature-canvas {
+      touch-action: none;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .btn-press {
+      transition: transform 0.14s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .btn-press:active {
+      transform: scale(0.97);
+    }
+    .card-ice {
+      background: #FFFFFF;
+      border: 1px solid #CFE3FA;
+      box-shadow: 0 4px 18px -6px rgba(11, 31, 58, 0.08);
+    }
+    .card-ice:hover {
+      border-color: #93C5FD;
+      box-shadow: 0 10px 26px -8px rgba(29, 78, 216, 0.14);
+    }
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #E8F3FF;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #93C5FD;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #2563EB;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body class="min-h-screen font-sans text-slate-800 antialiased flex flex-col">
+
+  <!-- ================= ENCABEZADO INSTITUCIONAL (AZUL MARINO PROFUNDO) ================= -->
+  <header class="sticky top-0 z-40 bg-navy-900 text-white border-b-2 border-royal-600 shadow-lg shadow-navy-950/20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+
+      <!-- Logo Oficial ITP y Título -->
+      <div class="flex items-center space-x-3.5 cursor-pointer group" id="brandNavHome">
+        <div class="w-11 h-11 rounded-xl bg-white p-1 flex items-center justify-center shadow-md shadow-navy-950/40 ring-2 ring-sky-300/40 group-hover:scale-105 transition-transform shrink-0">
+          <img src="./logo_itp.png" alt="Logo ITP" class="w-full h-full object-contain" />
+        </div>
+        <div>
+          <h1 class="font-display text-lg font-extrabold text-white tracking-tight leading-tight flex items-center gap-2">
+            <span>SignFlow Pro</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-royal-600 text-sky-100 border border-sky-400/30">
+              ITP
+            </span>
+          </h1>
+          <p class="text-xs text-sky-200/90" id="topNavSubtext">Control Institucional de Asistencias y Firmas Digitales</p>
+        </div>
+      </div>
+
+      <!-- Barra de Estado Nube y Acciones Rápidas -->
+      <div class="flex items-center flex-wrap gap-2">
+        <button
+          id="btnCloudSettings"
+          type="button"
+          class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all btn-press bg-navy-800/90 border-sky-400/30 text-sky-100 hover:bg-navy-700"
+          title="Configuración y Estado de la Nube"
+        >
+          <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="cloudStatusText" class="hidden sm:inline">Sincronizado con la nube</span>
+          <span id="cloudHeaderSyncTime" class="text-[11px] font-mono text-sky-200 bg-navy-950/70 px-1.5 py-0.5 rounded-md">--:--:--</span>
+        </button>
+
+        <div id="navRoleButtons" class="flex items-center gap-2"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================= -->
+  <!-- VISTA 1: FORMULARIO PÚBLICO DE REGISTRO POR QR / ENLACE (/registro/:id)   -->
+  <!-- ========================================================================= -->
+  <section id="attendeeView" class="hidden flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+    <!-- Encabezado Dinámico del Evento -->
+    <div class="bg-gradient-to-br from-navy-900 via-navy-800 to-royal-700 rounded-2xl p-6 sm:p-8 text-white shadow-xl shadow-navy-900/15 border border-navy-700/60 relative overflow-hidden">
+      <div class="absolute -right-12 -bottom-12 w-56 h-56 bg-sky-400/15 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="relative z-10 flex flex-col sm:flex-row sm:items-start gap-4">
+        <div class="w-16 h-16 rounded-2xl bg-white p-1.5 shadow-lg shrink-0 mx-auto sm:mx-0">
+          <img src="./logo_itp.png" alt="Logo ITP" class="w-full h-full object-contain" />
+        </div>
+        <div class="flex-1 space-y-2 text-center sm:text-left">
+          <div class="flex flex-wrap items-center justify-center sm:justify-between gap-2">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/15 backdrop-blur-sm text-sky-100 border border-sky-300/30">
+              <i data-lucide="calendar-check" class="w-3.5 h-3.5"></i>
+              Registro Oficial de Asistencia
+            </span>
+            <span id="attendeeEventStatusBadge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-sky-400/20 text-sky-100 border border-sky-300/30">
+              En proceso
+            </span>
+          </div>
+
+          <h2 id="attendeeEventTitle" class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight">Cargando Evento...</h2>
+          <p id="attendeeEventSubtitle" class="text-sm sm:text-base text-sky-100/90 font-medium">Por favor espera un momento</p>
+
+          <div id="attendeeEventDescriptionBox" class="hidden mt-3 p-3.5 rounded-xl bg-navy-950/45 border border-sky-300/20 text-xs sm:text-sm text-sky-50 leading-relaxed text-left">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-sky-300 mb-1 flex items-center gap-1.5">
+              <i data-lucide="info" class="w-3.5 h-3.5"></i>
+              Descripción de la Actividad
+            </p>
+            <div id="attendeeEventDescriptionText"></div>
+          </div>
+
+          <div id="attendeeEventTags" class="flex flex-wrap justify-center sm:justify-start gap-1.5 pt-1"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANTALLA DE ÉXITO AL TERMINAR DE FIRMAR -->
+    <div id="attendeeSuccessCard" class="hidden card-ice rounded-2xl p-8 text-center space-y-4">
+      <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto shadow-inner ring-4 ring-emerald-50">
+        <i data-lucide="check-circle-2" class="w-10 h-10"></i>
+      </div>
+      <h3 class="font-display text-2xl font-extrabold text-navy-900">¡Registro Completado!</h3>
+      <p class="text-sm text-slate-600 max-w-md mx-auto">
+        Tu asistencia y firma digital han sido validadas y sincronizadas en la lista <span id="successEventName" class="font-bold text-royal-600"></span>.
+      </p>
+
+      <div class="bg-ice-50 p-4 rounded-xl border border-ice-200 text-xs text-slate-700 max-w-md mx-auto space-y-1.5 text-left">
+        <p><span class="font-semibold text-navy-700">Participante:</span> <span id="successSignerName" class="font-bold text-navy-900"></span></p>
+        <p><span class="font-semibold text-navy-700">Carrera:</span> <span id="successCareer"></span></p>
+        <p><span class="font-semibold text-navy-700">Semestre:</span> <span id="successSemester" class="font-semibold text-royal-700"></span></p>
+        <p><span class="font-semibold text-navy-700">No. Control:</span> <span id="successControlNumber" class="font-mono font-semibold"></span></p>
+        <p><span class="font-semibold text-navy-700">Fecha y Hora:</span> <span id="successDateTime"></span></p>
+      </div>
+
+      <div class="pt-3">
+        <button
+          id="btnRegisterAnother"
+          type="button"
+          class="px-6 py-3 bg-royal-600 hover:bg-royal-700 text-white font-bold text-sm rounded-xl shadow-md shadow-royal-600/20 transition-all btn-press"
+        >
+          Registrar a otra persona
+        </button>
+      </div>
+    </div>
+
+    <!-- INDICADOR DE CARGA (SKELETON LOADER) -->
+    <div id="attendeeLoadingCard" class="hidden card-ice rounded-2xl p-6 sm:p-8 space-y-6 animate-pulse">
+      <div class="flex items-center gap-3 border-b border-ice-200 pb-4">
+        <div class="w-10 h-10 rounded-xl bg-royal-100 flex items-center justify-center text-royal-600">
+          <svg class="w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+        </div>
+        <div class="space-y-2 flex-1">
+          <div class="h-4 bg-ice-200 rounded w-1/2"></div>
+          <div class="h-3 bg-ice-100 rounded w-3/4"></div>
+        </div>
+      </div>
+      <div class="space-y-4">
+        <div class="h-10 bg-ice-100 rounded-xl w-full"></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="h-10 bg-ice-100 rounded-xl w-full"></div>
+          <div class="h-10 bg-ice-100 rounded-xl w-full"></div>
+        </div>
+        <div class="h-48 bg-ice-50 rounded-2xl w-full border-2 border-dashed border-ice-300 flex items-center justify-center">
+          <span class="text-xs font-semibold text-navy-600">Conectando y validando lista de asistencia...</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- FORMULARIO DE CAPTURA PÚBLICO -->
+    <div id="attendeeFormContainer" class="card-ice rounded-2xl p-6 sm:p-8 space-y-6">
+      <div class="border-b border-ice-200 pb-4">
+        <h3 class="font-display text-lg font-bold text-navy-900">Ingresa tus Datos</h3>
+        <p class="text-xs text-slate-600">Completa tu información académica y realiza tu firma autógrafa en el recuadro inferior.</p>
+      </div>
+
+      <form id="attendeeForm" novalidate class="space-y-5">
+        <!-- Nombre Completo -->
+        <div>
+          <label for="attFullName" class="block text-sm font-semibold text-navy-900 mb-1.5">
+            Nombre Completo <span class="text-rose-500">*</span>
+          </label>
+          <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-royal-500">
+              <i data-lucide="user" class="w-4 h-4"></i>
+            </div>
+            <input
+              type="text"
+              id="attFullName"
+              maxlength="120"
+              required
+              placeholder="Ej. Brenda Joselyn Hernandez Perez"
+              class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-ice-300 bg-ice-50/40 focus:bg-white focus:border-royal-600 focus:ring-4 focus:ring-royal-100 outline-none text-sm font-medium text-slate-900 placeholder-slate-400 transition-all"
+              autocomplete="off"
+            />
+          </div>
+          <p id="attFullNameError" class="hidden text-xs text-rose-600 mt-1 font-medium flex items-center gap-1">
+            <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
+            Por favor, escribe tu nombre completo válido.
+          </p>
+        </div>
+
+        <!-- Carrera (Selector Oficial ITP) -->
+        <div>
+          <label for="attCareer" class="block text-sm font-semibold text-navy-900 mb-1.5">
+            Carrera <span class="text-rose-500">*</span>
+          </label>
+          <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-royal-500">
+              <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+            </div>
+            <select
+              id="attCareer"
+              required
+              class="w-full pl-10 pr-8 py-2.5 rounded-xl border border-ice-300 bg-ice-50/40 focus:bg-white focus:border-royal-600 focus:ring-4 focus:ring-royal-100 outline-none text-sm font-medium text-slate-900 transition-all"
+            >
+              <option value="">-- Selecciona tu carrera --</option>
+              <option value="Ingeniería en Sistemas Computacionales">Ingeniería en Sistemas Computacionales</option>
+              <option value="Ingeniería en Tecnologías de la Información y Comunicaciones">Ingeniería en Tecnologías de la Información y Comunicaciones</option>
+              <option value="Ingeniería Química">Ingeniería Química</option>
+              <option value="Ingeniería Mecánica">Ingeniería Mecánica</option>
+              <option value="Ingeniería Industrial">Ingeniería Industrial</option>
+              <option value="Ingeniería en Gestión Empresarial">Ingeniería en Gestión Empresarial</option>
+              <option value="Ingeniería Ferroviaria">Ingeniería Ferroviaria</option>
+              <option value="Ingeniería Eléctrica">Ingeniería Eléctrica</option>
+              <option value="Ingeniería Civil">Ingeniería Civil</option>
+              <option value="Ingeniería en Diseño Industrial">Ingeniería en Diseño Industrial</option>
+              <option value="Licenciatura en Arquitectura">Licenciatura en Arquitectura</option>
+              <option value="Licenciatura en Administración">Licenciatura en Administración</option>
+            </select>
+          </div>
+          <p id="attCareerError" class="hidden text-xs text-rose-600 mt-1 font-medium flex items-center gap-1">
+            <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
+            Por favor, selecciona tu carrera.
+          </p>
+        </div>
+
+        <!-- Semestre y Número de Control -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Semestre -->
+          <div>
+            <label for="attSemester" class="block text-sm font-semibold text-navy-900 mb-1.5">
+              Semestre <span class="text-rose-500">*</span>
+            </label>
+            <div class="relative">
+              <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-royal-500">
+                <i data-lucide="book-marked" class="w-4 h-4"></i>
+              </div>
+              <select
+                id="attSemester"
+                required
+                class="w-full pl-10 pr-8 py-2.5 rounded-xl border border-ice-300 bg-ice-50/40 focus:bg-white focus:border-royal-600 focus:ring-4 focus:ring-royal-100 outline-none text-sm font-medium text-slate-900 transition-all"
+              >
+                <option value="">-- Selecciona semestre --</option>
+                <option value="1° Semestre">1° Semestre</option>
+                <option value="2° Semestre">2° Semestre</option>
+                <option value="3° Semestre">3° Semestre</option>
+                <option value="4° Semestre">4° Semestre</option>
+                <option value="5° Semestre">5° Semestre</option>
+                <option value="6° Semestre">6° Semestre</option>
+                <option value="7° Semestre">7° Semestre</option>
+                <option value="8° Semestre">8° Semestre</option>
+                <option value="9° Semestre">9° Semestre</option>
+                <option value="10° Semestre">10° Semestre</option>
+                <option value="11° Semestre">11° Semestre</option>
+                <option value="12° Semestre">12° Semestre</option>
+                <option value="Egresado / Otro">Egresado / Otro</option>
+              </select>
+            </div>
+            <p id="attSemesterError" class="hidden text-xs text-rose-600 mt-1 font-medium flex items-center gap-1">
+              <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
+              Por favor, selecciona tu semestre actual.
+            </p>
+          </div>
+
+          <!-- Número de Control -->
+          <div>
+            <label for="attControlNumber" class="block text-sm font-semibold text-navy-900 mb-1.5">
+              Número de Control / ID <span class="text-rose-500">*</span>
+            </label>
+            <div class="relative">
+              <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-royal-500">
+                <i data-lucide="id-card" class="w-4 h-4"></i>
+              </div>
+              <input
+                type="text"
+                id="attControlNumber"
+                maxlength="30"
+                required
+                placeholder="Ej. 21090123"
+                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-ice-300 bg-ice-50/40 focus:bg-white focus:border-royal-600 focus:ring-4 focus:ring-royal-100 outline-none text-sm font-medium text-slate-900 placeholder-slate-400 uppercase transition-all"
+                autocomplete="off"
+              />
+            </div>
+            <p id="attControlNumberError" class="hidden text-xs text-rose-600 mt-1 font-medium flex items-center gap-1">
+              <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
+              Ingresa tu matrícula o número de control.
+            </p>
+          </div>
+        </div>
+
+        <!-- Área de Firma Digital (Canvas) -->
+        <div class="pt-1">
+          <div class="flex items-center justify-between mb-2">
+            <label class="block text-sm font-semibold text-navy-900">
+              Firma Digital Autógrafa <span class="text-rose-500">*</span>
+            </label>
+
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-slate-500 hidden sm:inline">Color de tinta:</span>
+              <div class="flex items-center gap-1 bg-ice-100 p-1 rounded-lg border border-ice-200">
+                <button
+                  type="button"
+                  id="btnInkBlue"
+                  class="w-5 h-5 rounded-full bg-royal-600 border-2 border-white ring-2 ring-royal-600 shadow-xs transition-transform transform scale-110 ink-btn"
+                  title="Tinta Azul Rey"
+                ></button>
+                <button
+                  type="button"
+                  id="btnInkBlack"
+                  class="w-5 h-5 rounded-full bg-navy-950 border-2 border-white ring-1 ring-slate-300 shadow-xs transition-transform ink-btn"
+                  title="Tinta Azul Marino Oscuro"
+                ></button>
+              </div>
+
+              <button
+                type="button"
+                id="btnClearSignature"
+                class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors btn-press"
+              >
+                <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
+                <span>Limpiar Firma</span>
+              </button>
+            </div>
+          </div>
+
+          <div
+            id="signatureContainer"
+            class="relative w-full h-56 sm:h-64 bg-ice-50/70 rounded-2xl border-2 border-dashed border-ice-300 hover:border-royal-500 focus-within:border-royal-600 transition-all overflow-hidden cursor-crosshair select-none"
+          >
+            <div id="signaturePlaceholder" class="absolute inset-0 flex flex-col items-center justify-center text-navy-600/50 pointer-events-none transition-opacity">
+              <i data-lucide="pen-tool" class="w-8 h-8 text-royal-400 mb-1"></i>
+              <span class="text-xs font-medium">Dibuja tu firma con el dedo o mouse aquí</span>
+            </div>
+
+            <div class="absolute bottom-8 left-8 right-8 pointer-events-none flex items-center gap-2 opacity-40">
+              <span class="text-sm font-bold text-navy-700">X</span>
+              <div class="flex-1 border-b border-dashed border-navy-600"></div>
+            </div>
+
+            <canvas id="signatureCanvas" class="signature-canvas relative z-10 w-full h-full block"></canvas>
+          </div>
+
+          <p id="signatureError" class="hidden text-xs text-rose-600 mt-1.5 font-medium flex items-center gap-1">
+            <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
+            La firma digital es obligatoria. Por favor traza tu firma.
+          </p>
+        </div>
+
+        <!-- Alerta Visible de Error de Sincronización con el Servidor -->
+        <div id="attendeeSyncErrorBanner" class="hidden p-4 rounded-xl bg-rose-50 border border-rose-300 text-rose-800 text-xs sm:text-sm font-bold flex items-center gap-2.5 shadow-xs">
+          <i data-lucide="wifi-off" class="w-5 h-5 text-rose-600 shrink-0"></i>
+          <div class="flex-1">
+            <p id="attendeeSyncErrorText">Error al enviar al servidor central</p>
+            <p class="text-[11px] font-normal text-rose-700 mt-0.5">Verifica tu conexión a internet e intenta enviar tu registro nuevamente.</p>
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          id="btnSubmitRegistration"
+          class="w-full py-4 px-6 rounded-xl bg-gradient-to-r from-royal-600 to-royal-700 hover:from-royal-700 hover:to-navy-800 text-white font-bold text-base shadow-lg shadow-royal-600/25 transition-all btn-press flex items-center justify-center gap-2"
+        >
+          <i data-lucide="check-circle" class="w-5 h-5"></i>
+          <span>Registrar / Confirmar Firma</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- Sección de Comentarios en la Vista de Registro QR -->
+    <div id="attendeePublicCommentsCard" class="card-ice rounded-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-ice-200 pb-3">
+        <div>
+          <h3 class="font-display text-base font-bold text-navy-900 flex items-center gap-2">
+            <i data-lucide="message-square-text" class="w-4 h-4 text-royal-600"></i>
+            <span>Notas y Comentarios de la Actividad</span>
+          </h3>
+          <p class="text-xs text-slate-500">Consulta avisos o deja un comentario relacionado con el evento.</p>
+        </div>
+        <span id="attendeeCommentsCount" class="px-2.5 py-1 rounded-full text-xs font-bold bg-ice-100 text-royal-700 border border-ice-200">0</span>
+      </div>
+      <div id="attendeeCommentsList" class="space-y-2.5 max-h-60 overflow-y-auto pr-1"></div>
+      <form id="attendeeCommentForm" class="pt-2 border-t border-ice-100 space-y-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input
+            type="text"
+            id="attendeeCommentAuthor"
+            maxlength="80"
+            required
+            placeholder="Tu nombre"
+            class="px-3 py-2 rounded-xl border border-ice-300 bg-ice-50/50 focus:bg-white focus:border-royal-600 outline-none text-xs font-medium"
+          />
+          <input
+            type="text"
+            id="attendeeCommentText"
+            maxlength="500"
+            required
+            placeholder="Escribe un comentario o nota breve..."
+            class="sm:col-span-2 px-3 py-2 rounded-xl border border-ice-300 bg-ice-50/50 focus:bg-white focus:border-royal-600 outline-none text-xs font-medium"
+          />
+        </div>
+        <div class="flex justify-end">
+          <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-royal-600 hover:bg-royal-700 text-white text-xs font-bold shadow-xs btn-press">
+            <i data-lucide="send" class="w-3.5 h-3.5"></i>
+            <span>Publicar Comentario</span>
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- ESTADO SI EL EVENTO NO EXISTE -->
+    <div id="attendee404Card" class="hidden card-ice rounded-2xl p-10 text-center space-y-4">
+      <div class="w-16 h-16 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto">
+        <i data-lucide="alert-triangle" class="w-8 h-8"></i>
+      </div>
+      <h3 class="font-display text-xl font-bold text-navy-900">Lista o Evento no Encontrado</h3>
+      <p class="text-sm text-slate-600 max-w-sm mx-auto">
+        El enlace que abriste no corresponde a ninguna lista activa o el evento fue finalizado.
+      </p>
+      <button id="btnGoToAdminFrom404" class="px-5 py-2.5 bg-royal-600 hover:bg-royal-700 text-white text-xs font-bold rounded-xl btn-press">
+        Ir al Panel Administrador
+      </button>
+    </div>
+  </section>
+
+
+  <!-- ========================================================================= -->
+  <!-- VISTA 2: PANEL EXCLUSIVO DE ADMINISTRADOR (/admin)                        -->
+  <!-- ========================================================================= -->
+  <section id="adminView" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-7">
+
+    <!-- PANTALLA DE LOGIN SEGURO (SOLO MODO ADMINISTRADOR) -->
+    <div id="adminLoginGate" class="max-w-md mx-auto my-8 sm:my-14 card-ice rounded-2xl overflow-hidden">
+      <div class="bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 p-7 text-white text-center space-y-3">
+        <div class="w-20 h-20 rounded-2xl bg-white p-2 flex items-center justify-center mx-auto shadow-lg ring-4 ring-sky-400/25">
+          <img src="./logo_itp.png" alt="Logo ITP" class="w-full h-full object-contain" />
+        </div>
+        <div>
+          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-royal-600/50 text-sky-200 border border-sky-400/30">
+            Acceso Protegido
+          </span>
+          <h2 class="font-display text-xl font-extrabold mt-2">Panel de Administración</h2>
+          <p class="text-xs text-sky-200/85 mt-1">
+            Ingresa tu contraseña de administrador para gestionar listas, carreras, semestres y reportes.
+          </p>
+        </div>
+      </div>
+
+      <form id="adminLoginForm" class="p-6 sm:p-7 space-y-5">
+        <div>
+          <label for="adminPinInput" class="block text-xs font-bold text-navy-900 mb-1.5">
+            Contraseña de Administrador
+          </label>
+          <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-royal-500">
+              <i data-lucide="key-round" class="w-4 h-4"></i>
+            </div>
+            <input
+              type="password"
+              id="adminPinInput"
+              required
+              autocomplete="current-password"
+              placeholder="Ingresa tu contraseña de acceso"
+              class="w-full pl-10 pr-11 py-2.5 rounded-xl border border-ice-300 bg-ice-50/40 focus:bg-white focus:border-royal-600 focus:ring-4 focus:ring-royal-100 outline-none text-sm font-mono text-slate-900"
+            />
+            <button
+              type="button"
+              id="btnToggleAdminPassVis"
+              class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-royal-600"
+              title="Mostrar u ocultar contraseña"
+            >
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <p id="adminPinError" class="hidden text-xs text-rose-600 mt-1.5 font-semibold flex items-center gap-1">
+            <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
+            <span id="adminPinErrorText">Contraseña incorrecta. Vuelve a intentarlo.</span>
+          </p>
+        </div>
+
+        <button
+          type="submit"
+          id="btnAdminLoginSubmit"
+          class="w-full py-3.5 bg-royal-600 hover:bg-royal-700 text-white font-bold text-sm rounded-xl shadow-md shadow-royal-600/20 transition-all btn-press flex items-center justify-center gap-2"
+        >
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          <span>Iniciar Sesión</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- PANEL PRINCIPAL DEL ADMINISTRADOR (DISEÑO ANCHO, LIMPIO Y MODERNO) -->
+    <div id="adminDashboardContent" class="hidden space-y-6">
+
+      <!-- Encabezado y Barra de Herramientas Principal -->
+      <div class="card-ice rounded-2xl p-5 sm:p-6 bg-gradient-to-r from-white via-ice-50/60 to-white flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h2 class="font-display text-xl sm:text-2xl font-extrabold text-navy-900">
+              Gestión Multi-Evento
+            </h2>
+            <span id="badgeTotalEvents" class="px-3 py-0.5 rounded-full text-xs font-bold bg-royal-100 text-royal-700 border border-royal-200">
+              0 Listas
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600">
+            Administra listas, estados, comentarios, control por carrera y semestre, y reportes con firma digital.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="btnOpenCreateListModal"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-4 py-2.5 bg-royal-600 hover:bg-royal-700 text-white font-bold text-xs rounded-xl shadow-md shadow-royal-600/20 transition-all btn-press"
+          >
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>Crear Nueva Lista</span>
+          </button>
+
+          <button
+            id="btnRecoverCloudData"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-ice-100 hover:bg-ice-200 text-navy-900 border border-ice-300 font-bold text-xs rounded-xl transition-all btn-press"
+            title="Buscar y recuperar registros en todos los canales de la nube y respaldo local"
+          >
+            <i data-lucide="cloud-download" class="w-3.5 h-3.5 text-royal-600"></i>
+            <span>Recuperar Registros</span>
+          </button>
+
+          <button
+            id="btnOpenBackupModal"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-ice-50 text-navy-800 border border-ice-300 font-semibold text-xs rounded-xl transition-all btn-press"
+            title="Exportar o importar copia de seguridad (JSON / Excel / CSV)"
+          >
+            <i data-lucide="hard-drive-download" class="w-3.5 h-3.5 text-royal-600"></i>
+            <span>Respaldo / Importar</span>
+          </button>
+
+          <button
+            id="btnChangePin"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-2.5 bg-white hover:bg-ice-50 text-navy-800 border border-ice-300 font-semibold text-xs rounded-xl transition-colors btn-press"
+            title="Cambiar contraseña de administrador"
+          >
+            <i data-lucide="shield" class="w-3.5 h-3.5 text-royal-600"></i>
+            <span>Seguridad</span>
+          </button>
+
+          <button
+            id="btnAdminLogout"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-2.5 text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 font-semibold text-xs rounded-xl transition-colors btn-press"
+            title="Cerrar sesión"
+          >
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span>Salir</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- KPIs / MÉTRICAS RÁPIDAS -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="card-ice p-5 rounded-2xl flex items-center gap-4">
+          <div class="w-12 h-12 rounded-xl bg-royal-100 text-royal-600 flex items-center justify-center shrink-0">
+            <i data-lucide="layers" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Listas Activas</p>
+            <h3 id="statAdminTotalLists" class="font-display text-2xl font-extrabold text-navy-900">0</h3>
+          </div>
+        </div>
+
+        <div class="card-ice p-5 rounded-2xl flex items-center gap-4">
+          <div class="w-12 h-12 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+            <i data-lucide="users" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total Asistencias</p>
+            <h3 id="statAdminTotalSignatures" class="font-display text-2xl font-extrabold text-navy-900">0</h3>
+          </div>
+        </div>
+
+        <div class="card-ice p-5 rounded-2xl flex items-center gap-4">
+          <div class="w-12 h-12 rounded-xl bg-blue-100 text-royal-700 flex items-center justify-center shrink-0">
+            <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Carreras Participantes</p>
+            <h3 id="statActiveCareers" class="font-display text-2xl font-extrabold text-navy-900">0</h3>
+          </div>
+        </div>
+
+        <div class="card-ice p-5 rounded-2xl flex items-center gap-4">
+          <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+            <i data-lucide="cloud-check" class="w-6 h-6"></i>
+          </div>
+          <div class="min-w-0">
+            <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Estado Nube</p>
+            <h3 id="statAdminStorageType" class="text-xs font-bold text-emerald-700 truncate">Sincronizado con la nube</h3>
+          </div>
+        </div>
+      </div>
+
+      <!-- CONTROL ESTADÍSTICO POR CARRERA Y SEMESTRE (3 PESTAÑAS EN VIVO) -->
+      <div id="careerSemesterControlCard" class="card-ice rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-ice-200 pb-3.5">
+          <div>
+            <h3 class="font-display text-base font-bold text-navy-900 flex items-center gap-2">
+              <i data-lucide="bar-chart-3" class="w-4 h-4 text-royal-600"></i>
+              <span id="chartTitleText">Control por Carrera y Semestre</span>
+            </h3>
+            <p class="text-xs text-slate-500">Monitoreo automático en tiempo real de participación estudiantil</p>
+          </div>
+
+          <!-- Pestañas de Control: Por Carrera | Por Semestre | Matriz Carrera x Semestre -->
+          <div class="flex flex-wrap items-center gap-1.5 bg-ice-100/80 p-1 rounded-xl border border-ice-200">
+            <button type="button" data-analytics-tab="career" class="analytics-tab-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-royal-600 text-white shadow-xs transition-all">
+              Por Carrera
+            </button>
+            <button type="button" data-analytics-tab="semester" class="analytics-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-navy-800 hover:bg-white transition-all">
+              Por Semestre
+            </button>
+            <button type="button" data-analytics-tab="matrix" class="analytics-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-navy-800 hover:bg-white transition-all">
+              Matriz Carrera × Semestre
+            </button>
+          </div>
+        </div>
+
+        <div id="attendanceChartBars" class="space-y-2.5 pt-1">
+          <!-- Renderizado dinámicamente (gráfico de barras o matriz completa) -->
+        </div>
+      </div>
+
+      <!-- SECCIÓN A: CATÁLOGO DE EVENTOS Y LISTAS -->
+      <div id="adminEventsCatalogSection" class="space-y-4">
+        <div class="card-ice rounded-2xl p-4 sm:p-5 space-y-3.5">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-display text-base font-bold text-navy-900 flex items-center gap-2">
+                <i data-lucide="calendar-check" class="w-4 h-4 text-royal-600"></i>
+                <span>Eventos y Listas Registradas</span>
+              </h3>
+              <p class="text-xs text-slate-500">Haz clic en cualquier lista para auditar firmas, filtrar por carrera/semestre o exportar reportes.</p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <div class="relative sm:w-64">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-royal-500">
+                  <i data-lucide="search" class="w-4 h-4"></i>
+                </div>
+                <input
+                  type="text"
+                  id="catalogSearchInput"
+                  maxlength="100"
+                  placeholder="Buscar lista, descripción o etiqueta..."
+                  class="w-full pl-9 pr-3 py-2 rounded-xl border border-ice-300 bg-ice-50/50 focus:bg-white focus:border-royal-600 text-xs font-medium outline-none"
+                />
+              </div>
+
+              <select
+                id="catalogSortSelect"
+                class="px-3 py-2 rounded-xl border border-ice-300 bg-ice-50/50 focus:bg-white focus:border-royal-600 text-xs font-semibold text-navy-900 outline-none"
+              >
+                <option value="recent">Ordenar: Más recientes</option>
+                <option value="attendees">Ordenar: Más asistencias</option>
+                <option value="comments">Ordenar: Más comentarios</option>
+                <option value="alpha">Ordenar: Alfabético (A-Z)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-ice-100">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">Estado:</span>
+            <button type="button" data-filter-status="all" class="catalog-filter-pill px-3 py-1 rounded-full text-xs font-bold bg-royal-600 text-white shadow-xs transition-all">
+              Todas (<span id="countAllPills">0</span>)
+            </button>
+            <button type="button" data-filter-status="pendiente" class="catalog-filter-pill px-3 py-1 rounded-full text-xs font-semibold bg-ice-50 text-navy-800 border border-ice-200 hover:bg-ice-100 transition-all">
+              Pendiente (<span id="countPendientePills">0</span>)
+            </button>
+            <button type="button" data-filter-status="en_proceso" class="catalog-filter-pill px-3 py-1 rounded-full text-xs font-semibold bg-ice-50 text-navy-800 border border-ice-200 hover:bg-ice-100 transition-all">
+              En proceso (<span id="countProcesoPills">0</span>)
+            </button>
+            <button type="button" data-filter-status="completado" class="catalog-filter-pill px-3 py-1 rounded-full text-xs font-semibold bg-ice-50 text-navy-800 border border-ice-200 hover:bg-ice-100 transition-all">
+              Completado (<span id="countCompletadoPills">0</span>)
+            </button>
+          </div>
+        </div>
+
+        <div id="eventsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-start"></div>
+
+        <div id="emptyEventsState" class="hidden py-14 px-4 card-ice rounded-2xl text-center">
+          <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-ice-100 flex items-center justify-center text-royal-600">
+            <i data-lucide="folder-search" class="w-8 h-8"></i>
+          </div>
+          <h4 id="emptyEventsHeading" class="font-display text-base font-bold text-navy-900">No se encontraron listas</h4>
+          <p id="emptyEventsSubtext" class="text-xs text-slate-500 max-w-sm mx-auto mt-1 mb-4">
+            Ajusta el filtro o crea tu primera lista de registro.
+          </p>
+          <button id="btnCreateFirstEvent" class="px-4 py-2.5 bg-royal-600 hover:bg-royal-700 text-white text-xs font-bold rounded-xl btn-press">
+            Crear Primera Lista
+          </button>
+        </div>
+      </div>
+
+      <!-- SECCIÓN B: DETALLE DE LISTA SELECCIONADA -->
+      <div id="adminSelectedListDetailSection" class="hidden space-y-6">
+
+        <!-- Hero de Detalle -->
+        <div class="bg-gradient-to-r from-navy-950 via-navy-900 to-navy-800 text-white p-6 rounded-2xl shadow-lg border border-navy-700 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <button
+              id="btnBackToAllEvents"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-colors btn-press"
+            >
+              <i data-lucide="arrow-left" class="w-4 h-4"></i>
+              <span>Volver a todas las listas</span>
+            </button>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <select
+                id="detailAdminStatusSelect"
+                class="px-3 py-1.5 rounded-xl bg-navy-800 border border-sky-400/30 text-sky-100 text-xs font-bold outline-none focus:border-sky-300"
+                title="Cambiar estado de la lista"
+              >
+                <option value="pendiente">Estado: Pendiente</option>
+                <option value="en_proceso">Estado: En proceso</option>
+                <option value="completado">Estado: Completado</option>
+              </select>
+
+              <button
+                id="btnDetailEditList"
+                type="button"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition-all btn-press"
+              >
+                <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                <span>Editar Lista</span>
+              </button>
+
+              <button
+                id="btnSelectedListShareQr"
+                type="button"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-royal-600 hover:bg-royal-500 text-white text-xs font-bold transition-all btn-press shadow-xs"
+              >
+                <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
+                <span>Ver QR / Enlace</span>
+              </button>
+
+              <button
+                id="btnSelectedListTestView"
+                type="button"
+                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-navy-950 text-xs font-bold transition-all btn-press shadow-xs"
+              >
+                <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                <span>Abrir Formulario</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="border-t border-white/10 pt-3.5 space-y-2">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h2 id="detailEventTitle" class="font-display text-xl sm:text-2xl font-extrabold">Título del Evento</h2>
+              <span id="detailEventStatusPill" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-400/20 text-sky-200 border border-sky-300/30">
+                En proceso
+              </span>
+              <span id="detailAttendeeCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/25 text-emerald-200 border border-emerald-400/30">
+                0 Asistentes
+              </span>
+            </div>
+            <p id="detailEventSubtitle" class="text-xs sm:text-sm text-sky-200">Subtítulo / Lugar</p>
+            <div id="detailEventTagsContainer" class="flex flex-wrap gap-1.5 pt-1"></div>
+          </div>
+        </div>
+
+        <!-- Descripción Detallada -->
+        <div class="card-ice rounded-2xl p-5 sm:p-6 space-y-2.5">
+          <div class="flex items-center justify-between border-b border-ice-200 pb-2">
+            <h4 class="font-display text-sm font-bold text-navy-900 flex items-center gap-2">
+              <i data-lucide="file-text" class="w-4 h-4 text-royal-600"></i>
+              <span>Descripción Detallada de la Lista</span>
+            </h4>
+            <span id="detailCreatedDate" class="text-[11px] text-slate-400 font-medium"></span>
+          </div>
+          <div id="detailEventDescription" class="text-sm text-slate-700 leading-relaxed whitespace-pre-line"></div>
+        </div>
+
+        <!-- Tabla de Asistencias con Filtros por Carrera y Semestre -->
+        <div class="card-ice rounded-2xl overflow-hidden">
+          <div class="p-5 border-b border-ice-200 space-y-3 bg-ice-50/60">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div>
+                <h4 class="font-display text-base font-bold text-navy-900 flex items-center gap-2">
+                  <span>Registros de Asistencia de esta Lista</span>
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>En Vivo</span>
+                  </span>
+                </h4>
+                <p class="text-xs text-slate-500">Filtra por nombre, matrícula, carrera o semestre y exporta reportes exactos.</p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  id="btnSyncCloudNow"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-royal-50 hover:bg-royal-100 text-royal-700 border border-royal-200 font-semibold text-xs transition-all btn-press"
+                >
+                  <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                  <span>Sincronizar</span>
+                </button>
+
+                <button
+                  id="btnExportListPdf"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-semibold text-xs shadow-xs transition-all btn-press"
+                >
+                  <i data-lucide="file-text" class="w-3.5 h-3.5 text-sky-300"></i>
+                  <span>PDF</span>
+                </button>
+
+                <button
+                  id="btnExportListExcel"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-royal-600 hover:bg-royal-700 text-white font-semibold text-xs shadow-xs transition-all btn-press"
+                >
+                  <i data-lucide="sheet" class="w-3.5 h-3.5"></i>
+                  <span>Excel</span>
+                </button>
+
+                <button
+                  id="btnExportListCsv"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-ice-300 bg-white hover:bg-ice-50 text-navy-800 font-semibold text-xs btn-press"
+                >
+                  <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-royal-600"></i>
+                  <span>CSV</span>
+                </button>
+
+                <button
+                  id="btnClearListAttendees"
+                  type="button"
+                  class="inline-flex items-center gap-1 px-2.5 py-1.5 text-rose-600 hover:bg-rose-50 border border-rose-200 text-xs font-semibold rounded-xl btn-press"
+                >
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  <span>Vaciar</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Barra de Filtros: Búsqueda + Carrera + Semestre -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+              <div class="relative">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-royal-500">
+                  <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                </div>
+                <input
+                  type="text"
+                  id="searchDetailInput"
+                  maxlength="80"
+                  placeholder="Buscar por nombre o No. Control..."
+                  class="w-full pl-8 pr-3 py-2 rounded-xl border border-ice-300 bg-white text-xs font-medium outline-none focus:border-royal-600"
+                />
+              </div>
+
+              <select
+                id="filterDetailCareer"
+                class="px-3 py-2 rounded-xl border border-ice-300 bg-white text-xs font-semibold text-navy-900 outline-none focus:border-royal-600"
+              >
+                <option value="all">Todas las carreras</option>
+                <option value="Ingeniería en Sistemas Computacionales">Ingeniería en Sistemas Computacionales</option>
+                <option value="Ingeniería en Tecnologías de la Información y Comunicaciones">Ingeniería en Tecnologías de la Información y Comunicaciones</option>
+                <option value="Ingeniería Química">Ingeniería Química</option>
+                <option value="Ingeniería Mecánica">Ingeniería Mecánica</option>
+                <option value="Ingeniería Industrial">Ingeniería Industrial</option>
+                <option value="Ingeniería en Gestión Empresarial">Ingeniería en Gestión Empresarial</option>
+                <option value="Ingeniería Ferroviaria">Ingeniería Ferroviaria</option>
+                <option value="Ingeniería Eléctrica">Ingeniería Eléctrica</option>
+                <option value="Ingeniería Civil">Ingeniería Civil</option>
+                <option value="Ingeniería en Diseño Industrial">Ingeniería en Diseño Industrial</option>
+                <option value="Licenciatura en Arquitectura">Licenciatura en Arquitectura</option>
+                <option value="Licenciatura en Administración">Licenciatura en Administración</option>
+              </select>
+
+              <select
+                id="filterDetailSemester"
+                class="px-3 py-2 rounded-xl border border-ice-300 bg-white text-xs font-semibold text-navy-900 outline-none focus:border-royal-600"
+              >
+                <option value="all">Todos los semestres</option>
+                <option value="1° Semestre">1° Semestre</option>
+                <option value="2° Semestre">2° Semestre</option>
+                <option value="3° Semestre">3° Semestre</option>
+                <option value="4° Semestre">4° Semestre</option>
+                <option value="5° Semestre">5° Semestre</option>
+                <option value="6° Semestre">6° Semestre</option>
+                <option value="7° Semestre">7° Semestre</option>
+                <option value="8° Semestre">8° Semestre</option>
+                <option value="9° Semestre">9° Semestre</option>
+                <option value="10° Semestre">10° Semestre</option>
+                <option value="11° Semestre">11° Semestre</option>
+                <option value="12° Semestre">12° Semestre</option>
+                <option value="Egresado / Otro">Egresado / Otro</option>
+                <option value="No especificado">No especificado</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto min-h-[200px]">
+            <table class="w-full text-left text-sm text-slate-700">
+              <thead class="text-xs uppercase tracking-wider text-white bg-navy-900">
+                <tr>
+                  <th scope="col" class="py-3 px-3.5 font-bold text-center w-10">#</th>
+                  <th scope="col" class="py-3 px-3.5 font-bold">Nombre Completo</th>
+                  <th scope="col" class="py-3 px-3.5 font-bold">Carrera</th>
+                  <th scope="col" class="py-3 px-3.5 font-bold text-center">Semestre</th>
+                  <th scope="col" class="py-3 px-3.5 font-bold">No. Control</th>
+                  <th scope="col" class="py-3 px-3.5 font-bold text-center">Estado</th>
+                  <th scope="col" class="py-3 px-3.5 font-bold text-center">Firma Digital</th>
+                  <th scope="col" class="py-3 px-3.5 font-bold">Fecha y Hora</th>
+                  <th scope="col" class="py-3 px-3.5 font-bold text-center">Acción</th>
+                </tr>
+              </thead>
+              <tbody id="detailTableBody" class="divide-y divide-ice-100 font-normal bg-white"></tbody>
+            </table>
+
+            <div id="detailEmptyState" class="py-12 px-4 text-center">
+              <div class="w-12 h-12 mx-auto mb-2 rounded-xl bg-ice-100 flex items-center justify-center text-royal-600">
+                <i data-lucide="users" class="w-6 h-6"></i>
+              </div>
+              <p class="text-sm font-semibold text-navy-900">Aún no hay asistencias para los criterios seleccionados</p>
+              <p class="text-xs text-slate-500 mt-0.5">Comparte el código QR o utiliza "Recuperar Registros" si esperas datos de la nube.</p>
+            </div>
+          </div>
+
+          <div class="px-5 py-2.5 bg-ice-50/80 border-t border-ice-200 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
+            <span id="detailSummaryText">0 registros</span>
+            <span id="tableCornerSyncStatus" class="inline-flex items-center gap-1.5 font-semibold text-royal-700">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span>Sincronizado con la nube • Último refresco: <strong id="tableLastSyncTime" class="font-mono">--:--:--</strong></span>
+            </span>
+          </div>
+        </div>
+
+        <!-- SECCIÓN DE COMENTARIOS Y NOTAS DE LA LISTA -->
+        <div id="listCommentsSection" class="card-ice rounded-2xl overflow-hidden">
+          <div class="p-5 border-b border-ice-200 bg-ice-50/70 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h4 class="font-display text-base font-bold text-navy-900 flex items-center gap-2">
+                <i data-lucide="messages-square" class="w-4 h-4 text-royal-600"></i>
+                <span>Comentarios y Notas de la Lista</span>
+              </h4>
+              <p class="text-xs text-slate-500">Agrega observaciones, avisos o modera comentarios del evento.</p>
+            </div>
+            <span id="detailCommentsCountBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-royal-100 text-royal-700 border border-royal-200">
+              0 Comentarios
+            </span>
+          </div>
+
+          <div class="p-5 sm:p-6 space-y-5">
+            <form id="detailCommentForm" class="bg-ice-50/80 border border-ice-200 rounded-2xl p-4 space-y-3">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="flex items-center gap-2 flex-1">
+                  <label for="detailCommentAuthorInput" class="text-xs font-bold text-navy-900 shrink-0">Autor:</label>
+                  <input
+                    type="text"
+                    id="detailCommentAuthorInput"
+                    maxlength="80"
+                    value="Administrador"
+                    required
+                    class="w-full sm:max-w-xs px-3 py-1.5 rounded-xl border border-ice-300 bg-white focus:border-royal-600 outline-none text-xs font-semibold text-navy-900"
+                  />
+                </div>
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-navy-900 text-sky-200">
+                  Administrador
+                </span>
+              </div>
+
+              <div>
+                <textarea
+                  id="detailCommentTextarea"
+                  rows="3"
+                  maxlength="500"
+                  required
+                  placeholder="Escribe una nota, observación o seguimiento de la lista..."
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-ice-300 bg-white focus:border-royal-600 focus:ring-4 focus:ring-royal-100 outline-none text-sm text-slate-800 resize-none"
+                ></textarea>
+                <div class="flex items-center justify-between mt-1.5">
+                  <span id="detailCommentCharCount" class="text-[11px] text-slate-400">0 / 500 caracteres</span>
+                  <button
+                    type="submit"
+                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-royal-600 hover:bg-royal-700 text-white text-xs font-bold shadow-sm transition-all btn-press"
+                  >
+                    <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                    <span>Publicar Nota</span>
+                  </button>
+                </div>
+              </div>
+            </form>
+
+            <div id="detailCommentsContainer" class="space-y-3"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ================= PIE DE PÁGINA INSTITUCIONAL ================= -->
+  <footer class="mt-auto bg-navy-950 text-sky-100 border-t-2 border-royal-600">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-3 text-center md:text-left">
+          <div class="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center shrink-0 shadow-sm">
+            <img src="./logo_itp.png" alt="Logo ITP" class="w-full h-full object-contain" />
+          </div>
+          <div>
+            <p class="font-display text-sm font-bold text-white">SignFlow Pro • Instituto Tecnológico de Pachuca</p>
+            <p class="text-xs text-sky-300/80">Sistema Institucional de Asistencias, Control por Carrera y Semestre</p>
+          </div>
+        </div>
+
+        <div class="text-center md:text-right space-y-1">
+          <p class="text-xs sm:text-sm font-bold text-white tracking-wide flex items-center justify-center md:justify-end gap-1.5">
+            <i data-lucide="award" class="w-4 h-4 text-sky-400 shrink-0"></i>
+            <span>Desarrollado y realizado por ING. Sistemas Computacionales Brenda Joselyn Hernandez Perez</span>
+          </p>
+          <p class="text-[11px] text-sky-300/75">Respaldo seguro multi-dispositivo • Sincronización en tiempo real</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+
+  <!-- ========================================================================= -->
+  <!-- MODALES DE GESTIÓN                                                        -->
+  <!-- ========================================================================= -->
+
+  <!-- MODAL 1: CREAR O EDITAR LISTA / EVENTO -->
+  <div id="createListModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-navy-950/70 backdrop-blur-xs transition-opacity overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-ice-200 overflow-hidden transform transition-all scale-95 opacity-0 duration-200 my-auto" id="createListModalContent">
+      <div class="p-5 border-b border-navy-700 flex items-center justify-between bg-navy-900 text-white">
+        <div class="flex items-center gap-2">
+          <i data-lucide="calendar-plus" class="w-5 h-5 text-sky-300"></i>
+          <h3 id="modalListHeaderTitle" class="font-display font-bold text-sm">Crear Nueva Lista de Registro</h3>
+        </div>
+        <button id="btnCloseListModal" class="w-8 h-8 rounded-lg text-sky-200 hover:text-white hover:bg-navy-800 flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="createListForm" class="p-6 space-y-4">
+        <input type="hidden" id="editListId" value="">
+
+        <div>
+          <label for="listTitleModalInput" class="block text-xs font-bold text-navy-900 mb-1">
+            Título del Evento / Lista <span class="text-rose-500">*</span>
+          </label>
+          <input
+            type="text"
+            id="listTitleModalInput"
+            maxlength="140"
+            required
+            placeholder="Ej. Taller de Robótica e Inteligencia Artificial"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-ice-300 bg-ice-50/40 focus:bg-white focus:border-royal-600 focus:ring-4 focus:ring-royal-100 text-sm font-semibold outline-none"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="listSubtitleModalInput" class="block text-xs font-bold text-navy-900 mb-1">
+              Subtítulo / Ubicación / Fecha
+            </label>
+            <input
+              type="text"
+              id="listSubtitleModalInput"
+              maxlength="160"
+              placeholder="Ej. Auditorio de Ingeniería"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-ice-300 bg-ice-50/40 focus:bg-white focus:border-royal-600 focus:ring-4 focus:ring-royal-100 text-xs outline-none"
+            />
+          </div>
+
+          <div>
+            <label for="listStatusModalSelect" class="block text-xs font-bold text-navy-900 mb-1">
+              Estado de la Lista
+            </label>
+            <select
+              id="listStatusModalSelect"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-ice-300 bg-ice-50/40 focus:bg-white focus:border-royal-600 focus:ring-4 focus:ring-royal-100 text-xs font-bold text-navy-900 outline-none"
+            >
+              <option value="pendiente">Pendiente</option>
+              <option value="en_proceso" selected>En proceso</option>
+              <option value="completado">Completado</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="listDescriptionModalInput" class="block text-xs font-bold text-navy-900 mb-1">
+            Descripción Detallada e Indicaciones
+          </label>
+          <textarea
+            id="listDescriptionModalInput"
+            rows="3"
+            maxlength="1200"
+            placeholder="Describe objetivos, requisitos, horarios o indicaciones del evento..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-ice-300 bg-ice-50/40 focus:bg-white focus:border-royal-600 focus:ring-4 focus:ring-royal-100 text-xs outline-none resize-y"
+          ></textarea>
+        </div>
+
+        <div>
+          <label for="listTagsModalInput" class="block text-xs font-bold text-navy-900 mb-1">
+            Etiquetas <span class="text-slate-400 font-normal">(separadas por coma, máx. 5)</span>
+          </label>
+          <input
+            type="text"
+            id="listTagsModalInput"
+            maxlength="120"
+            placeholder="Ej. Académico, Presencial, Servicio Social"
+            class="w-full px-3.5 py-2 rounded-xl border border-ice-300 bg-ice-50/40 focus:bg-white focus:border-royal-600 text-xs outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="listSlugModalInput" class="block text-xs font-bold text-navy-900 mb-1">
+            ID de Enlace Único (Slug de la URL)
+          </label>
+          <div class="flex items-center">
+            <span class="px-2.5 py-2 bg-ice-100 text-navy-700 text-xs border border-r-0 border-ice-300 rounded-l-xl font-mono font-semibold">
+              ?lista=
+            </span>
+            <input
+              type="text"
+              id="listSlugModalInput"
+              maxlength="60"
+              required
+              placeholder="taller-robotica-2026"
+              class="w-full px-3 py-2 rounded-r-xl border border-ice-300 bg-ice-50/40 focus:bg-white focus:border-royal-600 text-xs font-mono outline-none"
+            />
+          </div>
+          <p class="text-[11px] text-slate-500 mt-1">Este identificador forma el enlace único y el código QR de la lista.</p>
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2">
+          <button
+            type="button"
+            id="btnCancelListModal"
+            class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-ice-100 transition-colors"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2.5 bg-royal-600 hover:bg-royal-700 text-white text-xs font-bold rounded-xl shadow-sm transition-all btn-press"
+          >
+            Guardar Lista
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- MODAL 2: COMPARTIR CÓDIGO QR EXCLUSIVO DEL EVENTO -->
+  <div id="shareQrModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-navy-950/70 backdrop-blur-xs transition-opacity">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-ice-200 overflow-hidden transform transition-all scale-95 opacity-0 duration-200" id="shareQrModalContent">
+      <div class="p-5 border-b border-navy-700 flex items-center justify-between bg-navy-900 text-white">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-royal-600/50 text-sky-200 flex items-center justify-center border border-sky-400/30">
+            <i data-lucide="qr-code" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="font-display font-bold text-sm">Código QR Exclusivo del Evento</h3>
+            <p class="text-xs text-sky-200">Escaneo directo para participantes</p>
+          </div>
+        </div>
+        <button id="btnCloseShareQrModal" class="w-8 h-8 rounded-lg text-sky-200 hover:text-white hover:bg-navy-800 flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4 text-center">
+        <div class="bg-gradient-to-b from-ice-50 to-ice-100/80 p-5 rounded-2xl border border-ice-200 shadow-xs max-w-sm mx-auto">
+          <h4 id="shareQrEventTitle" class="font-display font-extrabold text-navy-900 text-base leading-tight">Título del Evento</h4>
+          <p id="shareQrEventSubtitle" class="text-xs text-royal-600 font-semibold mt-0.5 mb-3">Subtítulo</p>
+
+          <div class="bg-white p-3 rounded-xl border border-ice-200 shadow-sm inline-block">
+            <div id="exclusiveQrContainer" class="flex items-center justify-center min-h-[200px]"></div>
+          </div>
+
+          <p class="text-[11px] text-slate-600 mt-2 font-medium flex items-center justify-center gap-1">
+            <i data-lucide="scan-line" class="w-3.5 h-3.5 text-royal-600"></i>
+            Apunta la cámara de tu celular para firmar en este evento
+          </p>
+        </div>
+
+        <div class="space-y-1 text-left">
+          <label for="shareQrUrlInput" class="text-xs font-bold text-navy-900">Enlace Único de Registro:</label>
+          <div class="flex items-center gap-2">
+            <input
+              type="text"
+              id="shareQrUrlInput"
+              class="w-full px-3 py-2 bg-ice-50 hover:bg-white focus:bg-white border border-ice-300 rounded-xl text-xs font-mono text-slate-700 outline-none select-all"
+            />
+            <button
+              id="btnCopyEventLink"
+              type="button"
+              class="px-4 py-2 bg-royal-600 hover:bg-royal-700 text-white rounded-xl text-xs font-bold flex items-center gap-1 shrink-0 btn-press"
+            >
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>Copiar</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button
+            id="btnDownloadEventQrPoster"
+            type="button"
+            class="py-2.5 px-3 bg-white hover:bg-ice-50 border border-ice-300 text-navy-900 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 btn-press"
+          >
+            <i data-lucide="download" class="w-4 h-4 text-royal-600"></i>
+            <span>Descargar Póster PNG</span>
+          </button>
+          <button
+            id="btnShareEventWhatsApp"
+            type="button"
+            class="py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs btn-press"
+          >
+            <i data-lucide="message-circle" class="w-4 h-4"></i>
+            <span>Enviar por WhatsApp</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="p-4 bg-ice-50 border-t border-ice-200 flex justify-end">
+        <button id="btnCloseShareQrModalBtn" class="px-4 py-2 bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold rounded-xl btn-press">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- MODAL 3: DETALLE DE FIRMA Y REGISTRO INDIVIDUAL -->
+  <div id="signatureModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-navy-950/70 backdrop-blur-xs transition-opacity overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-ice-200 overflow-hidden transform transition-all scale-95 opacity-0 duration-200 my-auto" id="signatureModalContent">
+      <div class="p-5 border-b border-navy-700 flex items-center justify-between bg-navy-900 text-white">
+        <div class="flex items-center gap-2">
+          <i data-lucide="signature" class="w-5 h-5 text-sky-300"></i>
+          <h3 class="font-display font-bold text-sm">Detalle de Firma y Registro</h3>
+        </div>
+        <button id="btnCloseSigModal" class="w-8 h-8 rounded-lg text-sky-200 hover:text-white flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4 text-center">
+        <div class="p-4 bg-ice-50 rounded-xl border border-ice-200 flex items-center justify-center min-h-[130px]">
+          <img id="modalSigImage" src="" alt="Firma" class="max-h-40 max-w-full object-contain">
+        </div>
+
+        <div class="text-left bg-ice-50/80 p-3.5 rounded-xl border border-ice-200 text-xs space-y-1.5">
+          <p><span class="font-semibold text-navy-700">Participante:</span> <span id="modalSigName" class="font-bold text-navy-900"></span></p>
+          <p><span class="font-semibold text-navy-700">No. Control:</span> <span id="modalSigControl" class="font-mono"></span></p>
+          <p><span class="font-semibold text-navy-700">Carrera:</span> <span id="modalSigCareer"></span></p>
+          <p><span class="font-semibold text-navy-700">Semestre:</span> <span id="modalSigSemester" class="font-bold text-royal-700"></span></p>
+          <p><span class="font-semibold text-navy-700">Registrado el:</span> <span id="modalSigDate"></span></p>
+        </div>
+
+        <form id="recordMetaForm" class="text-left space-y-3 pt-2 border-t border-ice-200">
+          <input type="hidden" id="modalSigRecordId" value="">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="modalSigStatusSelect" class="block text-xs font-bold text-navy-900 mb-1">Estado</label>
+              <select id="modalSigStatusSelect" class="w-full px-2.5 py-2 rounded-xl border border-ice-300 bg-white text-xs font-bold text-navy-900 outline-none focus:border-royal-600">
+                <option value="pendiente">Pendiente</option>
+                <option value="en_proceso">En proceso</option>
+                <option value="completado">Completado</option>
+              </select>
+            </div>
+            <div>
+              <label for="modalSigSemesterSelect" class="block text-xs font-bold text-navy-900 mb-1">Semestre</label>
+              <select id="modalSigSemesterSelect" class="w-full px-2.5 py-2 rounded-xl border border-ice-300 bg-white text-xs font-semibold text-navy-900 outline-none focus:border-royal-600">
+                <option value="No especificado">No especificado</option>
+                <option value="1° Semestre">1° Semestre</option>
+                <option value="2° Semestre">2° Semestre</option>
+                <option value="3° Semestre">3° Semestre</option>
+                <option value="4° Semestre">4° Semestre</option>
+                <option value="5° Semestre">5° Semestre</option>
+                <option value="6° Semestre">6° Semestre</option>
+                <option value="7° Semestre">7° Semestre</option>
+                <option value="8° Semestre">8° Semestre</option>
+                <option value="9° Semestre">9° Semestre</option>
+                <option value="10° Semestre">10° Semestre</option>
+                <option value="11° Semestre">11° Semestre</option>
+                <option value="12° Semestre">12° Semestre</option>
+                <option value="Egresado / Otro">Egresado / Otro</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label for="modalSigNotesInput" class="block text-xs font-bold text-navy-900 mb-1">Notas / Observaciones</label>
+            <textarea id="modalSigNotesInput" rows="2" maxlength="300" placeholder="Agregar nota interna sobre esta asistencia..." class="w-full px-3 py-2 rounded-xl border border-ice-300 bg-white text-xs outline-none focus:border-royal-600 resize-none"></textarea>
+          </div>
+          <button type="submit" class="w-full py-2 bg-royal-600 hover:bg-royal-700 text-white text-xs font-bold rounded-xl btn-press">
+            Guardar Cambios del Registro
+          </button>
+        </form>
+      </div>
+
+      <div class="p-4 bg-ice-50 border-t border-ice-200 flex justify-end">
+        <button id="btnCloseSigModalBtn" class="px-4 py-2 bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold rounded-xl">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- MODAL 4: SEGURIDAD - CAMBIAR CONTRASEÑA DE ADMINISTRADOR -->
+  <div id="pinModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-navy-950/70 backdrop-blur-xs transition-opacity">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-ice-200 overflow-hidden" id="pinModalContent">
+      <div class="p-5 border-b border-navy-700 flex items-center justify-between bg-navy-900 text-white">
+        <div class="flex items-center gap-2">
+          <i data-lucide="shield-check" class="w-4 h-4 text-sky-300"></i>
+          <h3 class="font-display font-bold text-sm">Cambiar Contraseña de Administrador</h3>
+        </div>
+        <button id="btnClosePinModal" class="w-8 h-8 rounded-lg text-sky-200 hover:text-white flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="changePinForm" class="p-6 space-y-4">
+        <div>
+          <label for="currentPinInput" class="block text-xs font-bold text-navy-900 mb-1">Contraseña Actual</label>
+          <input type="password" id="currentPinInput" required autocomplete="current-password" placeholder="Ingresa tu contraseña actual" class="w-full px-3 py-2 rounded-xl border border-ice-300 text-sm font-mono outline-none focus:border-royal-600">
+        </div>
+        <div>
+          <label for="newPinInput" class="block text-xs font-bold text-navy-900 mb-1">Nueva Contraseña (mín. 8 caracteres)</label>
+          <input type="password" id="newPinInput" required minlength="8" autocomplete="new-password" placeholder="Nueva contraseña segura" class="w-full px-3 py-2 rounded-xl border border-ice-300 text-sm font-mono outline-none focus:border-royal-600">
+        </div>
+        <div>
+          <label for="confirmNewPinInput" class="block text-xs font-bold text-navy-900 mb-1">Confirmar Nueva Contraseña</label>
+          <input type="password" id="confirmNewPinInput" required minlength="8" autocomplete="new-password" placeholder="Repite la nueva contraseña" class="w-full px-3 py-2 rounded-xl border border-ice-300 text-sm font-mono outline-none focus:border-royal-600">
+        </div>
+        <p id="changePinError" class="hidden text-xs text-rose-600 font-semibold"></p>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="btnCancelPinModal" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-ice-100 rounded-xl">Cancelar</button>
+          <button type="submit" class="px-4 py-2 bg-royal-600 hover:bg-royal-700 text-white text-xs font-bold rounded-xl btn-press">Actualizar Contraseña</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- MODAL 5: CONFIGURAR BASE DE DATOS EN LA NUBE (SUPABASE) -->
+  <div id="cloudModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-navy-950/70 backdrop-blur-xs transition-opacity">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-ice-200 overflow-hidden" id="cloudModalContent">
+      <div class="p-5 border-b border-navy-700 flex items-center justify-between bg-navy-900 text-white">
+        <div class="flex items-center gap-2">
+          <i data-lucide="cloud" class="w-5 h-5 text-sky-300"></i>
+          <h3 class="font-display font-bold text-sm">Configurar Supabase (Nube Opcional)</h3>
+        </div>
+        <button id="btnCloseCloudModal" class="w-8 h-8 rounded-lg text-sky-200 hover:text-white flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="cloudConfigForm" class="p-6 space-y-4">
+        <div class="bg-ice-50 border border-ice-200 rounded-xl p-3 text-xs text-navy-900 leading-relaxed">
+          <span class="font-bold text-royal-700">Sincronización Multi-Lista:</span> La plataforma ya sincroniza automáticamente en la nube. Opcionalmente puedes enlazar tu propio proyecto Supabase.
+        </div>
+
+        <div>
+          <label for="supabaseUrlInput" class="block text-xs font-bold text-navy-900 mb-1">URL del Proyecto Supabase</label>
+          <input type="url" id="supabaseUrlInput" placeholder="https://xyz.supabase.co" class="w-full px-3 py-2 rounded-xl border border-ice-300 text-xs font-mono outline-none focus:border-royal-600">
+        </div>
+
+        <div>
+          <label for="supabaseKeyInput" class="block text-xs font-bold text-navy-900 mb-1">Clave Anónima Pública (Anon Key)</label>
+          <input type="password" id="supabaseKeyInput" placeholder="Clave pública anónima" class="w-full px-3 py-2 rounded-xl border border-ice-300 text-xs font-mono outline-none focus:border-royal-600">
+        </div>
+
+        <div id="cloudTestResult" class="hidden p-3 rounded-xl text-xs font-medium"></div>
+
+        <div class="flex items-center justify-between pt-2">
+          <button type="button" id="btnDisconnectCloud" class="text-xs text-rose-600 hover:underline font-semibold">
+            Desconectar Supabase
+          </button>
+          <button type="submit" id="btnSaveCloudConfig" class="px-4 py-2 bg-royal-600 hover:bg-royal-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 btn-press">
+            <i data-lucide="plug" class="w-3.5 h-3.5"></i>
+            <span>Probar y Conectar</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- MODAL 6: RESPALDO COMPLETO E IMPORTACIÓN DE REGISTROS (JSON / EXCEL / CSV) -->
+  <div id="backupModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-navy-950/70 backdrop-blur-xs transition-opacity">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-ice-200 overflow-hidden">
+      <div class="p-5 border-b border-navy-700 flex items-center justify-between bg-navy-900 text-white">
+        <div class="flex items-center gap-2">
+          <i data-lucide="hard-drive-download" class="w-5 h-5 text-sky-300"></i>
+          <h3 class="font-display font-bold text-sm">Respaldo y Restauración de Registros</h3>
+        </div>
+        <button id="btnCloseBackupModal" class="w-8 h-8 rounded-lg text-sky-200 hover:text-white flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <div class="bg-ice-50 border border-ice-200 rounded-xl p-4 space-y-2.5">
+          <h4 class="font-display text-xs font-bold text-navy-900 uppercase tracking-wider">1. Exportar Copia de Seguridad Completa</h4>
+          <p class="text-xs text-slate-600">Descarga un archivo JSON con todas tus listas, descripciones, comentarios y registros (incluyendo firmas) para mantener un respaldo seguro.</p>
+          <button id="btnDownloadJsonBackup" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 bg-royal-600 hover:bg-royal-700 text-white text-xs font-bold rounded-xl btn-press">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>Descargar Respaldo JSON</span>
+          </button>
+        </div>
+
+        <div class="bg-white border border-ice-200 rounded-xl p-4 space-y-3">
+          <h4 class="font-display text-xs font-bold text-navy-900 uppercase tracking-wider">2. Importar / Restaurar Registros (JSON, Excel .xlsx o CSV)</h4>
+          <p class="text-xs text-slate-600">Si cuentas con un respaldo JSON o un archivo Excel/CSV que exportaste anteriormente, selecciónalo para restaurar todos los registros sin borrar los existentes.</p>
+
+          <div>
+            <label for="importTargetListSelect" class="block text-xs font-bold text-navy-900 mb-1">Lista destino (para Excel / CSV):</label>
+            <select id="importTargetListSelect" class="w-full px-3 py-2 rounded-xl border border-ice-300 bg-ice-50/40 text-xs font-semibold text-navy-900 outline-none"></select>
+          </div>
+
+          <input
+            type="file"
+            id="importBackupFileInput"
+            accept=".json,.xlsx,.xls,.csv"
+            class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-royal-100 file:text-royal-700 hover:file:bg-royal-200"
+          />
+          <p id="importBackupStatus" class="hidden text-xs font-semibold"></p>
+        </div>
+      </div>
+
+      <div class="p-4 bg-ice-50 border-t border-ice-200 flex justify-end">
+        <button id="btnCloseBackupModalBtn" class="px-4 py-2 bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold rounded-xl">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- TOASTS CONTAINER -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- JAVASCRIPT MODULES -->
+  <script src="./signature.js"></script>
+  <script src="./cloud.js"></script>
+  <script src="./export.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
